@@ -14,3 +14,41 @@ body{overscroll-behavior:none}.app-shell{max-width:560px;min-height:100dvh;margi
 @media(max-height:735px){.home-screen{padding-top:calc(env(safe-area-inset-top) + 13px)}.home-text h1{font-size:43px;margin:7px}.tiger-art{min-height:100px}.tiger-art img{max-height:330px}.home-buttons{gap:7px}.home-buttons .btn{padding:12px 16px}.game-header{padding-top:calc(env(safe-area-inset-top) + 2px)}.player-strip{padding:7px 10px}.subtle-tip{margin:7px 0}}
 @media(min-width:700px){.app-shell{min-height:100dvh}.home-screen{padding-top:55px}}
 [hidden]{display:none!important}
+
+/* Compact controls keep all five challenge levels within thumb reach. */
+.setup-screen .page-header{padding-bottom:6px}
+.setup-content{padding-bottom:12px}
+.setup-content .setting-block{margin:8px 0 16px}
+.setup-content .setting-block>label{margin-bottom:9px}
+.setting-block small,.color-choice span,.range-labels,.rules-note p,.subtle-tip,.player-strip small{color:#667360}
+.setting-block small{font-size:12px}
+.setting-block input[type=range]{margin-top:6px;height:32px;cursor:pointer}
+.color-choices .color-choice{padding:11px 5px;gap:4px}
+.color-choice .stone{width:25px;height:25px}
+.expert-block{margin-top:11px;background:#f1efe3;border:1px solid #e7e4d6;border-radius:16px;padding:12px}
+.expert-header{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:750;color:#51634d}
+.expert-depth{font-weight:650;font-size:11px;color:#785430}
+.expert-picks{display:grid;grid-template-columns:repeat(5, minmax(0,1fr));gap:6px;margin-top:10px}
+.expert-picks button{border:1px solid #dddcca;color:#425840;background:#fffef8;position:relative;padding:0;height:44px;border-radius:12px;font-size:16px;font-weight:700;line-height:1}
+.expert-picks button[aria-pressed=true]{background:#385a46;color:#fff;border-color:#385a46;box-shadow:0 3px 7px #25482c25}
+.expert-picks button:active{transform:scale(.97)}
+.difficulty .expert-block small{min-height:3.1em;line-height:1.55;word-break:keep-all;color:#57644f}
+.difficulty[data-expert=true] .setting-title strong{background:#385a46;color:#fff}
+.level-toggle{margin-left:auto;background:#e4ecdc;min-height:42px;padding:0 12px;display:flex;align-items:center;gap:6px;color:#335441;font-weight:750;font-size:12px;border:1px solid #cddac5;border-radius:14px;white-space:nowrap}
+.level-toggle span{font-size:18px;margin-top:-5px}
+#level-dialog .dialog-content{padding:20px}
+#level-dialog h2{margin:4px 0}
+#level-dialog p{word-break:keep-all;line-height:1.5;margin:12px 0 20px}
+#level-dialog .setting-block{margin:0}
+#level-dialog .dialog-close{height:38px;width:38px}
+#level-dialog .btn{margin-top:18px}
+#level-dialog .expert-block{padding:10px}
+.game-message{line-height:1.5;word-break:keep-all}
+.game-header{min-height:66px;gap:10px}
+.game-header .game-head-title{min-width:0}
+.game-head-title strong{font-variant-numeric:tabular-nums}
+.game-message[data-thinking=true]::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;border:2px solid #b9c9b4;border-top-color:#365c43;vertical-align:-2px;margin-right:7px;animation:thinking 1s linear infinite}
+@keyframes thinking{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.game-message[data-thinking=true]::before{animation:none}}
+@media(max-width:359px){.game-header{padding-inline:10px;gap:8px}.level-toggle{padding:0 8px;font-size:11px}.game-head-title strong{font-size:12px}.expert-picks{gap:4px}.expert-block{padding:9px}.setup-content{padding-inline:16px}}
+@supports(height:100dvh){.setup-screen{height:100dvh}.setup-content{overscroll-behavior:contain;scroll-padding-block:15px}.setup-screen .sticky-actions{padding:10px 23px calc(10px + env(safe-area-inset-bottom))}}

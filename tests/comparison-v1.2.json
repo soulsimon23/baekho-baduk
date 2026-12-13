@@ -1,0 +1,66 @@
+[
+  {
+    "opening": [
+      20,
+      60
+    ],
+    "level": 15,
+    "color": "black",
+    "moves": 107,
+    "reachedTwoPasses": true,
+    "estimatedLead": 62.5,
+    "captures": {
+      "black": 41,
+      "white": 0
+    },
+    "maxDepth": 7
+  },
+  {
+    "opening": [
+      20,
+      60
+    ],
+    "level": 15,
+    "color": "white",
+    "moves": 82,
+    "reachedTwoPasses": true,
+    "estimatedLead": 31.5,
+    "captures": {
+      "black": 0,
+      "white": 12
+    },
+    "maxDepth": 7
+  },
+  {
+    "opening": [
+      40,
+      24
+    ],
+    "level": 15,
+    "color": "black",
+    "moves": 74,
+    "reachedTwoPasses": true,
+    "estimatedLead": -5.5,
+    "captures": {
+      "black": 3,
+      "white": 9
+    },
+    "maxDepth": 7
+  },
+  {
+    "opening": [
+      40,
+      24
+    ],
+    "level": 15,
+    "color": "white",
+    "moves": 96,
+    "reachedTwoPasses": true,
+    "estimatedLead": 80.5,
+    "captures": {
+      "black": 0,
+      "white": 40
+    },
+    "maxDepth": 7
+  }
+]

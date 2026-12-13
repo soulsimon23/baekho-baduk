@@ -1,8 +1,10 @@
 /**
- * Baekho Baduk v1.1 — offline, dependency-free tactical Go opponent.
+ * Baekho Baduk v1.2 — offline, dependency-free tactical Go opponent.
  * Deliberately NOT KataGo or a trained neural-network engine.
  * Levels 8–10 use bounded adversarial reply/counter-reply reading.
  */
+import {normalizeLevel} from './levels.mjs';
+import {expertMove} from './expert.mjs';
 import {BLACK, neighbors, groupAt, allGroups, tryMove} from './go-core.mjs';
 
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
@@ -181,7 +183,8 @@ function searchHighLevel(s,ranked,level){
  * It is a bounded heuristic, NOT a professional or neural network strength claim.
  */
 export function pickMove(s,level=s.level,random=Math.random){
-  level=clamp(Math.floor(level||5),1,10);
+  level=normalizeLevel(level);
+  if(level>10)return expertMove(s,level);
   const started=now(),ranked=rankedMoves(s);
   if(!ranked.length)return {pass:true,reason:'no-legal-move',elapsedMs:Math.round(now()-started)};
   let search={searched:0,iterations:0};

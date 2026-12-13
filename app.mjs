@@ -1,3 +1,4 @@
+import {EXPERT,MAX_LEVEL,normalizeLevel} from './levels.mjs';
 import {BLACK,WHITE,labelColor,opponent,newGame,tryMove,passTurn,groupAt,starPoints,scoreGame,toSGF} from './go-core.mjs';
 const $=id=>document.getElementById(id);
 const screens=['home','setup','game','result'];
@@ -11,9 +12,10 @@ function loadData(){
   try{
     const settingsJSON=localStorage.getItem(SAVE_KEY+'-settings');
     if(settingsJSON)settings={...DEFAULT,...JSON.parse(settingsJSON)};
+    settings.level=normalizeLevel(settings.level);
     const saved=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
     if(saved?.game && Array.isArray(saved.game.board) && saved.game.board.length===saved.game.size**2){
-      game=saved.game;history=Array.isArray(saved.history)?saved.history:[];
+      game=saved.game;game.level=normalizeLevel(game.level);history=Array.isArray(saved.history)?saved.history:[];
       savedScreen=saved.mode==='score'?'score':'game';
       dead=new Set(saved.dead||[]);
     }
@@ -23,7 +25,7 @@ function loadData(){
 function saveData(){
   try{
     localStorage.setItem(SAVE_KEY+'-settings',JSON.stringify(settings));
-    if(game&&!game.result){localStorage.setItem(SAVE_KEY,JSON.stringify({game,history:history.slice(-16),mode,dead:[...dead]}));}
+    if(game&&!game.result){localStorage.setItem(SAVE_KEY,JSON.stringify({game,history:history.slice(-16),mode:mode==='home'?savedScreen:mode,dead:[...dead]}));}
     else localStorage.removeItem(SAVE_KEY);
   }catch(e){console.warn('Local save failed',e);}
   $('home-resume').hidden=!game||Boolean(game?.result);
@@ -44,19 +46,76 @@ function populateSettings(){
   document.querySelectorAll('#color-options button').forEach(b=>b.classList.toggle('selected',+b.dataset.value===settings.humanColor));
   $('level-range').value=settings.level;$('handicap-range').value=settings.handicap;updateSetupLabels();
 }
+function installDifficultyControls(){
+  const copy=$('setup-difficulty').cloneNode(true);
+  copy.id='game-difficulty';
+  for(const element of copy.querySelectorAll('[id]'))element.id='game-'+element.id;
+  copy.querySelector('label').htmlFor='game-level-range';
+  copy.querySelector('input').setAttribute('aria-describedby','game-level-note');
+  $('in-game-difficulty').append(copy);
+  for(const prefix of ['', 'game-']){
+    const slider=$(prefix+'level-range'), row=slider.closest('.difficulty').querySelector('.expert-picks');
+    slider.max=MAX_LEVEL;
+    for(const level of Object.keys(EXPERT)){
+      const b=document.createElement('button');
+      b.type='button';b.textContent=level;
+      b.setAttribute('aria-label',level+'단계');
+      b.onclick=()=>{slider.value=level;updateDifficulty(prefix);};
+      row.append(b);
+    }
+    slider.oninput=()=>updateDifficulty(prefix);
+  }
+}
+function updateDifficulty(prefix=''){
+  const slider=$(prefix+'level-range'),level=normalizeLevel(slider.value);
+  const panel=slider.closest('.difficulty'),cfg=EXPERT[level];
+  panel.dataset.expert=Boolean(cfg);
+  $(prefix+'level-value').textContent=level;
+  slider.setAttribute('aria-valuetext',level+'단계');
+  for(const b of panel.querySelectorAll('.expert-picks button'))b.setAttribute('aria-pressed',String(+b.textContent===level));
+  const note=level<=2?'입문 단계예요. 백호가 가끔 실수할 때 기회를 잡아 보세요.':
+    level<=5?'백호가 단수에 몰린 돌을 살피고, 잡을 수 있는 돌을 찾아요.':
+    level<=7?'돌을 연결하고 상대의 약한 돌을 노려요.':
+    level<=10?'백호가 상대의 응수를 미리 읽어요. 11단계부터는 축도 읽습니다.':
+    ['축과 되따내기를 살피고, 돌을 살릴 길을 찾아요.',
+     '반격에 이어지는 다음 수까지 읽고, 위험한 싸움을 피해요.',
+     '후보를 넓혀 여러 곳의 공격과 수비를 비교해요.',
+     '긴 축과 연속 단수를 더 깊게 읽어요.',
+     '가장 많은 후보를 비교해요. 한 수를 두는 데 약 2초까지 걸릴 수 있어요.'][level-11];
+  $(prefix+'level-depth').textContent=cfg?'최대 '+cfg.depth+'수 읽기':'11~15단계';
+  $(prefix+'level-note').textContent=note;
+}
+function openDifficulty(){
+  if(!game||mode!=='game'||game.result)return;
+  $('game-level-range').value=game.level;
+  updateDifficulty('game-');
+  $('level-dialog').showModal();
+}
+function applyDifficulty(){
+  $('level-dialog').close();
+  if(!game||mode!=='game'||game.result)return;
+  const level=normalizeLevel($('game-level-range').value);
+  if(level===game.level)return;
+  stopAI();
+  settings.level=level;game={...game,level};
+  // Undo restores the position, while the current difficulty stays selected.
+  history=history.map(pos=>({...pos,level}));
+  message='AI 난이도를 '+level+'단계로 바꿨어요.';
+  saveData();render();
+  if(game.turn!==game.humanColor)queueAI();
+}
 function updateSetupLabels(){
-  const level=+$('level-range').value,handicap=+$('handicap-range').value;
-  $('level-value').textContent=level;$('handicap-value').textContent=handicap;
+  const handicap=+$('handicap-range').value;
+  updateDifficulty();$('handicap-value').textContent=handicap;
   $('komi-note').textContent=handicap===0?'호선 · 흑 선착수 · 백 덤 6.5집':handicap===1?'1점(정선) · 접돌 배치 없음 · 백 덤 0.5집':`${handicap}점 접바둑 · 흑 접돌 ${handicap}개 · 백 선착수 · 백 덤 0.5집`;
-  const note=level<=2?'입문용: 착수 선택에 변화를 주어 실수를 허용합니다.':level>=8?'강화 AI: 상대 응수와 일부 재응수를 탐색합니다. 전문 신경망 AI는 아닙니다.':'오프라인 전술 AI: 단수·따내기·연결을 고려합니다. 급수는 보장하지 않습니다.';
-  $('level-note').textContent=note;
+
 }
 function start(){
   stopAI();settingsFromUI();game=newGame(settings);history=[];mode='game';dead.clear();preview=null;
   message='대국이 시작되었습니다. 즐겁게 한 수씩 두세요!';saveData();showGame();
 }
 function showGame(){screen('game');render();if(mode!=='score'&&!game.result&&game.turn!==game.humanColor)queueAI();}
-function enterScore(){stopAI();mode='score';preview=null;dead.clear();message='사석을 선택한 후 계가를 확정하세요.';saveData();render();}
+function enterScore(){stopAI();if($('level-dialog').open)$('level-dialog').close();mode='score';preview=null;dead.clear();message='사석을 선택한 후 계가를 확정하세요.';saveData();render();}
 function doMove(idx){
   if(!game||mode!=='game'||waiting||game.turn!==game.humanColor)return;
   const next=tryMove(game,idx);
@@ -71,7 +130,7 @@ function choosePass(){
 }
 function queueAI(){
   if(!game||mode!=='game'||game.turn===game.humanColor||waiting)return;
-  waiting=true;message='백호 AI가 다음 수를 생각 중이에요…';render();
+  waiting=true;message=game.level>=11?`백호가 ${game.level}단계로 다음 수를 읽고 있어요…`:'백호 AI가 다음 수를 생각 중이에요…';render();
   const id=++jobId;
   try{
     worker=new Worker('./ai-worker.mjs',{type:'module'});
@@ -81,7 +140,12 @@ function queueAI(){
       history.push(game);
       if(move?.pass){game=passTurn(game);message='AI가 패스했습니다.';}
       else {const next=tryMove(game,move.point);if(!next){history.pop();message='AI 착수에 문제가 발생했습니다.';render();return;}
-        game=next;const searchInfo=move?.searched?` · 전술 탐색 ${move.searched}개 후보`:'';message=`AI가 ${pointName(move.point)}에 두었습니다. (${move?.elapsedMs??'?'}ms${searchInfo})`;}
+        game=next;
+        if(move.depth){
+          message=`백호 ${pointName(move.point)} 착수 · 후보 ${move.searched}개 · ${move.depth}수 읽기 · ${(move.elapsedMs/1000).toFixed(2)}초`;
+        }else{
+          const searchInfo=move?.searched?` · 전술 탐색 ${move.searched}개 후보`:'';message=`AI가 ${pointName(move.point)}에 두었습니다. (${move?.elapsedMs??'?'}ms${searchInfo})`;}
+      }
       if(game.passes>=2){enterScore();return;}
       saveData();render();
     };
@@ -183,6 +247,8 @@ function render(){
   $('top-turn-dot').classList.toggle('on',mode==='game'&&game.turn===WHITE);
   $('bottom-turn-dot').classList.toggle('on',mode==='game'&&game.turn===BLACK);
   $('game-message').textContent=message;
+  $('game-message').dataset.thinking=waiting;
+  $('change-level').hidden=mode!=='game';
   $('confirm-row').hidden=mode!=='game'||preview===null;
   if(preview!==null)$('preview-coordinate').textContent=pointName(preview)+' 선택';
   $('scoring-tools').hidden=mode!=='score';$('game-actions').hidden=mode==='score';
@@ -234,7 +300,11 @@ function initEvents(){
     const b=e.target.closest('button[data-value]');if(!b)return;
     for(const child of $(id).querySelectorAll('button'))child.classList.toggle('selected',child===b);
   };
-  $('level-range').oninput=updateSetupLabels;$('handicap-range').oninput=updateSetupLabels;
+  installDifficultyControls();
+  $('change-level').onclick=openDifficulty;
+  $('level-close').onclick=()=>$('level-dialog').close();
+  $('level-apply').onclick=applyDifficulty;
+  $('handicap-range').oninput=updateSetupLabels;
   $('game-home').onclick=()=>{stopAI();savedScreen=mode;saveData();screen('home');};
   $('go-board').addEventListener('click',onBoardTap);
   $('confirm-move').onclick=()=>{if(preview!==null)doMove(preview);};
@@ -251,5 +321,5 @@ function initEvents(){
 }
 loadData();initEvents();populateSettings();screen('home');
 if('serviceWorker' in navigator && ['http:','https:'].includes(location.protocol)){
-  navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('Offline installation unavailable',e));
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(e=>console.warn('Offline installation unavailable',e));
 }

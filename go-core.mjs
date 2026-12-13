@@ -1,3 +1,4 @@
+import {normalizeLevel} from './levels.mjs';
 /** Baekho Baduk core — board and basic Korean territory scoring. No network dependencies. */
 export const BLACK = 1, WHITE = -1, EMPTY = 0;
 export const opponent = c => -c;
@@ -45,7 +46,7 @@ export function starPoints(n) {
 export function newGame({size=19,handicap=0,humanColor=BLACK,level=5}={}) {
   size=[9,13,19].includes(+size)?+size:19;
   handicap=Math.max(0,Math.min(9,Math.floor(+handicap)||0));
-  level=Math.max(1,Math.min(10,Math.floor(+level)||5));
+  level=normalizeLevel(level);
   const board=Array(size*size).fill(0);
   for (const p of handicapPoints(size,handicap)) board[p]=BLACK;
   return {size,board,turn:handicap>=2?WHITE:BLACK,ko:-1,passes:0,
@@ -123,5 +124,5 @@ export function toSGF(s) {
   const ab=points?`AB${points}`:'';
   const moves=s.moves.map(m=>` ;${m.color===BLACK?'B':'W'}[${m.pass?'':alphabet[m.point%s.size]+alphabet[Math.floor(m.point/s.size)]}]`).join('');
   const result=s.result?`RE[${s.result.winner===BLACK?'B':s.result.winner===WHITE?'W':'0'}+${s.result.reason==='resign'?'R':s.result.margin??'0'}]`:'';
-  return `(;GM[1]FF[4]CA[UTF-8]AP[BaekhoBaduk:1.1]SZ[${s.size}]KM[${s.komi}]RU[Korean]HA[${s.handicap}]${ab}${result}${moves})`;
+  return `(;GM[1]FF[4]CA[UTF-8]AP[BaekhoBaduk:1.2]SZ[${s.size}]KM[${s.komi}]RU[Korean]HA[${s.handicap}]${ab}${result}${moves})`;
 }

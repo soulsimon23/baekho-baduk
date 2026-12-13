@@ -1,15 +1,32 @@
-const CACHE='baekho-baduk-offline-v1.1.0';
-const ASSETS=['./','./index.html','./style.css','./app.mjs','./go-core.mjs','./ai.mjs','./ai-worker.mjs','./manifest.webmanifest','./assets/tiger.webp','./assets/icon-192.png','./assets/icon-512.png'];
+const PREFIX='baekho-baduk-offline-';
+const LOCAL=PREFIX+encodeURIComponent(self.registration.scope)+'-';
+const CACHE=LOCAL+'v1.2.0';
+const ASSETS=['./','./index.html','./style.css','./app.mjs','./go-core.mjs','./levels.mjs','./ai.mjs','./expert.mjs','./ai-worker.mjs','./manifest.webmanifest','./assets/tiger.webp','./assets/icon-192.png','./assets/icon-512.png'];
+const urls=new Set(ASSETS.map(file=>new URL(file,self.registration.scope).href));
 self.addEventListener('install',event=>{
-  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting()));
+  event.waitUntil((async()=>{
+    const cache=await caches.open(CACHE);
+    await cache.addAll([...urls].map(url=>new Request(url,{cache:'reload'})));
+    await self.skipWaiting();
+  })());
 });
 self.addEventListener('activate',event=>{
-  event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('baekho-baduk-offline-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
+  event.waitUntil((async()=>{
+    for(const key of await caches.keys()){
+      if(key!==CACHE&&key.startsWith(LOCAL))await caches.delete(key);
+      if(/^baekho-baduk-offline-v1\.[01](?:\.\d+)?$/.test(key)){
+        const prev=await caches.open(key);
+        if(await prev.match(self.registration.scope))await caches.delete(key);
+      }
+    }
+    await self.clients.claim();
+  })());
 });
 self.addEventListener('fetch',event=>{
-  if(event.request.method!=='GET'||new URL(event.request.url).origin!==location.origin)return;
-  event.respondWith(caches.match(event.request).then(cached=>cached||fetch(event.request).then(response=>{
-    if(response.ok){const copy=response.clone();caches.open(CACHE).then(c=>c.put(event.request,copy));}
-    return response;
-  })));
+  if(event.request.method!=='GET')return;
+  const url=new URL(event.request.url);
+  url.search='';url.hash='';
+  if(!urls.has(url.href))return;
+  event.respondWith(caches.open(CACHE).then(cache=>cache.match(url.href))
+    .then(cached=>cached||fetch(event.request)));
 });
